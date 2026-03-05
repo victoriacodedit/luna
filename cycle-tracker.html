@@ -1,0 +1,1359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Luna — Cycle Tracker & Nutrition Guide</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --blush: #f2d4cd;
+    --rose: #c9796a;
+    --deep: #6b2d3e;
+    --sage: #8aab95;
+    --gold: #d4a853;
+    --lavender: #b8a9c9;
+    --cream: #faf6f2;
+    --dark: #2a1a20;
+    --text: #3d2630;
+    --muted: #8a7070;
+    --white: #ffffff;
+    --card-bg: rgba(255,255,255,0.85);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--cream);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Decorative background */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -20%;
+    right: -10%;
+    width: 600px;
+    height: 600px;
+    background: radial-gradient(circle, rgba(201,121,106,0.12) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -10%;
+    left: -5%;
+    width: 500px;
+    height: 500px;
+    background: radial-gradient(circle, rgba(138,171,149,0.1) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+
+  /* Header */
+  header {
+    padding: 36px 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(201,121,106,0.2);
+    margin-bottom: 36px;
+  }
+
+  .logo {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 2.2rem;
+    font-weight: 300;
+    letter-spacing: 0.05em;
+    color: var(--deep);
+  }
+  .logo span { color: var(--rose); font-style: italic; }
+
+  .tagline {
+    font-size: 0.78rem;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    background: rgba(201,121,106,0.08);
+    border-radius: 14px;
+    padding: 5px;
+    margin-bottom: 32px;
+    width: fit-content;
+  }
+
+  .tab {
+    padding: 9px 22px;
+    border-radius: 10px;
+    font-size: 0.82rem;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    transition: all 0.25s ease;
+    letter-spacing: 0.03em;
+  }
+  .tab.active {
+    background: var(--white);
+    color: var(--deep);
+    box-shadow: 0 2px 10px rgba(107,45,62,0.12);
+  }
+  .tab:hover:not(.active) { color: var(--rose); }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* Cards */
+  .card {
+    background: var(--card-bg);
+    border-radius: 20px;
+    padding: 28px;
+    box-shadow: 0 4px 24px rgba(107,45,62,0.07);
+    border: 1px solid rgba(201,121,106,0.12);
+    backdrop-filter: blur(8px);
+  }
+
+  .card h2 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.5rem;
+    font-weight: 400;
+    color: var(--deep);
+    margin-bottom: 6px;
+  }
+  .card .subtitle {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-bottom: 22px;
+    letter-spacing: 0.04em;
+  }
+
+  /* Phase cards */
+  .phases-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+
+  .phase-card {
+    border-radius: 16px;
+    padding: 18px 16px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    border: 2px solid transparent;
+    position: relative;
+    overflow: hidden;
+  }
+  .phase-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0.06;
+    border-radius: 14px;
+  }
+  .phase-card.menstrual { background: linear-gradient(135deg, #fde8e4, #f5cec7); }
+  .phase-card.follicular { background: linear-gradient(135deg, #e8f4ec, #d0e9d8); }
+  .phase-card.ovulation { background: linear-gradient(135deg, #fef5e4, #f9e4b0); }
+  .phase-card.luteal { background: linear-gradient(135deg, #ede8f5, #d8cef0); }
+
+  .phase-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(107,45,62,0.12); }
+  .phase-card.selected { border-color: var(--rose); box-shadow: 0 6px 20px rgba(201,121,106,0.25); }
+
+  .phase-icon { font-size: 1.6rem; margin-bottom: 8px; }
+  .phase-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.05rem;
+    font-weight: 500;
+    color: var(--deep);
+    margin-bottom: 3px;
+  }
+  .phase-days { font-size: 0.72rem; color: var(--muted); letter-spacing: 0.05em; }
+
+  /* Log form */
+  .log-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1 / -1; }
+
+  label {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  input[type="date"], input[type="number"], select, textarea {
+    padding: 11px 14px;
+    border-radius: 10px;
+    border: 1.5px solid rgba(201,121,106,0.2);
+    background: rgba(255,255,255,0.9);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.88rem;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--rose); }
+  textarea { resize: vertical; min-height: 70px; }
+
+  /* Symptom checkboxes */
+  .symptom-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  .symptom-chip {
+    padding: 7px 14px;
+    border-radius: 20px;
+    border: 1.5px solid rgba(201,121,106,0.25);
+    background: rgba(255,255,255,0.8);
+    font-size: 0.78rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--text);
+    user-select: none;
+  }
+  .symptom-chip:hover { border-color: var(--rose); color: var(--rose); }
+  .symptom-chip.selected { background: var(--rose); border-color: var(--rose); color: white; }
+
+  /* Button */
+  .btn {
+    padding: 12px 28px;
+    border-radius: 12px;
+    border: none;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    letter-spacing: 0.04em;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--rose), var(--deep));
+    color: white;
+    box-shadow: 0 4px 14px rgba(201,121,106,0.35);
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(201,121,106,0.45); }
+  .btn-secondary {
+    background: transparent;
+    border: 1.5px solid var(--rose);
+    color: var(--rose);
+  }
+  .btn-secondary:hover { background: rgba(201,121,106,0.08); }
+
+  /* Calendar */
+  .calendar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .month-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.3rem;
+    color: var(--deep);
+  }
+
+  .cal-nav {
+    padding: 7px 14px;
+    border-radius: 8px;
+    border: 1px solid rgba(201,121,106,0.2);
+    background: transparent;
+    cursor: pointer;
+    color: var(--rose);
+    font-size: 1rem;
+    transition: all 0.2s;
+  }
+  .cal-nav:hover { background: rgba(201,121,106,0.08); }
+
+  .calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+  }
+
+  .cal-day-header {
+    text-align: center;
+    font-size: 0.68rem;
+    font-weight: 500;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 6px 0;
+  }
+
+  .cal-day {
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .cal-day:hover { background: rgba(201,121,106,0.1); }
+  .cal-day.today { font-weight: 600; color: var(--rose); }
+  .cal-day.today::after {
+    content: '';
+    position: absolute;
+    bottom: 3px;
+    width: 4px;
+    height: 4px;
+    background: var(--rose);
+    border-radius: 50%;
+  }
+  .cal-day.menstrual { background: rgba(201,121,106,0.25); color: var(--deep); }
+  .cal-day.follicular { background: rgba(138,171,149,0.25); color: var(--deep); }
+  .cal-day.ovulation { background: rgba(212,168,83,0.3); color: var(--deep); }
+  .cal-day.luteal { background: rgba(184,169,201,0.3); color: var(--deep); }
+  .cal-day.empty { cursor: default; }
+
+  /* Nutrition section */
+  .phase-selector-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+
+  .phase-btn {
+    padding: 9px 20px;
+    border-radius: 20px;
+    border: 1.5px solid rgba(201,121,106,0.2);
+    background: white;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--text);
+  }
+  .phase-btn:hover { border-color: var(--rose); }
+  .phase-btn.active { background: var(--rose); color: white; border-color: var(--rose); }
+
+  .nutrition-content { display: none; }
+  .nutrition-content.visible { display: block; }
+
+  .nutrition-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .nutrition-card {
+    border-radius: 14px;
+    padding: 18px;
+  }
+  .nutrition-card.eat { background: linear-gradient(135deg, #e8f4ec, #d0e9d8); }
+  .nutrition-card.avoid { background: linear-gradient(135deg, #fde8e4, #f5cec7); }
+  .nutrition-card.supplements { background: linear-gradient(135deg, #fef5e4, #f9e4b0); }
+  .nutrition-card.tips { background: linear-gradient(135deg, #ede8f5, #d8cef0); }
+
+  .nutrition-card h3 {
+    font-size: 0.78rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--deep);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .nutrition-card ul { list-style: none; }
+  .nutrition-card ul li {
+    font-size: 0.84rem;
+    padding: 5px 0;
+    border-bottom: 1px solid rgba(107,45,62,0.07);
+    color: var(--text);
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .nutrition-card ul li:last-child { border-bottom: none; }
+  .nutrition-card ul li::before { content: '·'; color: var(--rose); font-weight: bold; flex-shrink: 0; }
+
+  /* Menu plan */
+  .menu-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+
+  .meal-card {
+    background: white;
+    border-radius: 14px;
+    padding: 16px;
+    border: 1px solid rgba(201,121,106,0.1);
+  }
+
+  .meal-label {
+    font-size: 0.7rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .meal-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1rem;
+    color: var(--deep);
+    margin-bottom: 4px;
+    font-weight: 500;
+  }
+
+  .meal-desc { font-size: 0.76rem; color: var(--muted); line-height: 1.5; }
+
+  /* History */
+  .history-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .history-item {
+    background: white;
+    border-radius: 14px;
+    padding: 16px 20px;
+    border: 1px solid rgba(201,121,106,0.1);
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .history-phase-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .dot-menstrual { background: var(--rose); }
+  .dot-follicular { background: var(--sage); }
+  .dot-ovulation { background: var(--gold); }
+  .dot-luteal { background: var(--lavender); }
+
+  .history-info .date { font-size: 0.75rem; color: var(--muted); margin-bottom: 3px; }
+  .history-info .phase-label { font-size: 0.88rem; font-weight: 500; color: var(--deep); }
+  .history-info .symptoms { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+
+  .delete-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 1rem;
+    padding: 4px;
+    border-radius: 6px;
+    transition: all 0.2s;
+  }
+  .delete-btn:hover { color: var(--rose); background: rgba(201,121,106,0.08); }
+
+  /* Alerts */
+  .alert {
+    border-radius: 12px;
+    padding: 14px 18px;
+    font-size: 0.82rem;
+    margin-bottom: 16px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .alert-warning { background: rgba(212,168,83,0.15); border: 1px solid rgba(212,168,83,0.3); color: #7a5a20; }
+  .alert-info { background: rgba(138,171,149,0.15); border: 1px solid rgba(138,171,149,0.3); color: #2d5a3d; }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-top: 16px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.76rem;
+    color: var(--muted);
+  }
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
+
+  /* Summary stats */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .stat-card {
+    background: white;
+    border-radius: 14px;
+    padding: 16px;
+    text-align: center;
+    border: 1px solid rgba(201,121,106,0.1);
+  }
+  .stat-value {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.8rem;
+    color: var(--rose);
+    font-weight: 400;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .stat-label { font-size: 0.72rem; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+
+  .empty-state {
+    text-align: center;
+    padding: 48px 24px;
+    color: var(--muted);
+  }
+  .empty-state .emoji { font-size: 2.5rem; margin-bottom: 12px; }
+  .empty-state p { font-size: 0.88rem; }
+
+  .success-toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--deep);
+    color: white;
+    padding: 14px 20px;
+    border-radius: 12px;
+    font-size: 0.85rem;
+    z-index: 100;
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all 0.35s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .success-toast.show { transform: translateY(0); opacity: 1; }
+
+  @media (max-width: 768px) {
+    .phases-grid { grid-template-columns: repeat(2, 1fr); }
+    .log-grid { grid-template-columns: 1fr; }
+    .nutrition-grid { grid-template-columns: 1fr; }
+    .menu-grid { grid-template-columns: 1fr; }
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+    header { flex-direction: column; gap: 8px; align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div>
+      <div class="logo">lu<span>n</span>a</div>
+    </div>
+    <div class="tagline">Cycle Tracker & Nutrition Guide</div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('track')">Track</button>
+    <button class="tab" onclick="switchTab('calendar')">Calendar</button>
+    <button class="tab" onclick="switchTab('nutrition')">Nutrition</button>
+    <button class="tab" onclick="switchTab('menu')">Menu Plan</button>
+    <button class="tab" onclick="switchTab('history')">History</button>
+  </div>
+
+  <!-- TRACK TAB -->
+  <div id="section-track" class="section active">
+    <div class="card">
+      <h2>Log Your Cycle</h2>
+      <p class="subtitle">Select your current phase and record how you're feeling today</p>
+
+      <div class="phases-grid">
+        <div class="phase-card menstrual" onclick="selectPhase('menstrual', this)">
+          <div class="phase-icon">🌑</div>
+          <div class="phase-name">Menstrual</div>
+          <div class="phase-days">Days 1–5</div>
+        </div>
+        <div class="phase-card follicular" onclick="selectPhase('follicular', this)">
+          <div class="phase-icon">🌱</div>
+          <div class="phase-name">Follicular</div>
+          <div class="phase-days">Days 6–13</div>
+        </div>
+        <div class="phase-card ovulation" onclick="selectPhase('ovulation', this)">
+          <div class="phase-icon">🌕</div>
+          <div class="phase-name">Ovulation</div>
+          <div class="phase-days">Day 14</div>
+        </div>
+        <div class="phase-card luteal" onclick="selectPhase('luteal', this)">
+          <div class="phase-icon">🍂</div>
+          <div class="phase-name">Luteal</div>
+          <div class="phase-days">Days 15–28</div>
+        </div>
+      </div>
+
+      <div class="log-grid">
+        <div class="form-group">
+          <label>Date</label>
+          <input type="date" id="log-date">
+        </div>
+        <div class="form-group">
+          <label>Flow Intensity</label>
+          <select id="log-flow">
+            <option value="">Not applicable</option>
+            <option value="spotting">Spotting</option>
+            <option value="light">Light</option>
+            <option value="moderate">Moderate</option>
+            <option value="heavy">Heavy</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Energy Level (1–10)</label>
+          <input type="number" id="log-energy" min="1" max="10" placeholder="e.g. 7">
+        </div>
+        <div class="form-group">
+          <label>Mood</label>
+          <select id="log-mood">
+            <option value="">Select mood</option>
+            <option>😌 Calm</option>
+            <option>😊 Happy</option>
+            <option>😔 Low</option>
+            <option>😤 Irritable</option>
+            <option>😰 Anxious</option>
+            <option>😴 Fatigued</option>
+            <option>🔥 Motivated</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label>Symptoms</label>
+          <div class="symptom-grid" id="symptom-grid">
+            <div class="symptom-chip" onclick="toggleSymptom(this)">Cramps</div>
+            <div class="symptom-chip" onclick="toggleSymptom(this)">Bloating</div>
+            <div class="symptom-chip" onclick="toggleSymptom(this)">Headache</div>
+            <div class="symptom-chip" onclick="toggleSymptom(this)">Breast Tenderness</div>
+            <div class="symptom-chip" onclick="toggleSymptom(this)">Backache</div>
+            <div class="symptom-chip" onclick="toggleSymptom(this)">Acne</div>
+            <div class="symptom-chip" onclick="toggleSymptom(this)">Fatigue</div>
+            <div class="symptom-chip" onclick="toggleSymptom(this)">Food Cravings</div>
+            <div class="symptom-chip" onclick="toggleSymptom(this)">Insomnia</div>
+            <div class="symptom-chip" onclick="toggleSymptom(this)">Nausea</div>
+            <div class="symptom-chip" onclick="toggleSymptom(this)">Mood Swings</div>
+            <div class="symptom-chip" onclick="toggleSymptom(this)">Hot Flashes</div>
+          </div>
+        </div>
+        <div class="form-group full">
+          <label>Notes</label>
+          <textarea id="log-notes" placeholder="Any additional observations..."></textarea>
+        </div>
+      </div>
+
+      <div style="margin-top: 20px; display: flex; gap: 12px;">
+        <button class="btn btn-primary" onclick="saveEntry()">Save Entry</button>
+        <button class="btn btn-secondary" onclick="clearForm()">Clear</button>
+      </div>
+    </div>
+
+    <!-- Quick tips panel -->
+    <div id="quick-tips" style="margin-top: 20px; display: none;">
+      <div class="card">
+        <h2 id="tips-title">Phase Insights</h2>
+        <p class="subtitle" id="tips-subtitle"></p>
+        <div id="tips-content"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CALENDAR TAB -->
+  <div id="section-calendar" class="section">
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-value" id="stat-entries">0</div>
+        <div class="stat-label">Days Logged</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-cycle">28</div>
+        <div class="stat-label">Avg Cycle Days</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-current">—</div>
+        <div class="stat-label">Current Phase</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-streak">0</div>
+        <div class="stat-label">Day Streak</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="calendar-header">
+        <button class="cal-nav" onclick="changeMonth(-1)">←</button>
+        <div class="month-title" id="month-title"></div>
+        <button class="cal-nav" onclick="changeMonth(1)">→</button>
+      </div>
+      <div class="calendar-grid" id="calendar-grid"></div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:rgba(201,121,106,0.6)"></div> Menstrual</div>
+        <div class="legend-item"><div class="legend-dot" style="background:rgba(138,171,149,0.6)"></div> Follicular</div>
+        <div class="legend-item"><div class="legend-dot" style="background:rgba(212,168,83,0.6)"></div> Ovulation</div>
+        <div class="legend-item"><div class="legend-dot" style="background:rgba(184,169,201,0.6)"></div> Luteal</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NUTRITION TAB -->
+  <div id="section-nutrition" class="section">
+    <div class="card" style="margin-bottom: 20px;">
+      <h2>Nutrition by Phase</h2>
+      <p class="subtitle">What to eat, avoid, and supplement during each phase of your cycle</p>
+      <div class="phase-selector-row">
+        <button class="phase-btn active" onclick="showNutrition('menstrual', this)">🌑 Menstrual</button>
+        <button class="phase-btn" onclick="showNutrition('follicular', this)">🌱 Follicular</button>
+        <button class="phase-btn" onclick="showNutrition('ovulation', this)">🌕 Ovulation</button>
+        <button class="phase-btn" onclick="showNutrition('luteal', this)">🍂 Luteal</button>
+      </div>
+
+      <div id="nutrition-menstrual" class="nutrition-content visible">
+        <div class="alert alert-warning">⚠️ <strong>Avoid:</strong> Excess caffeine (worsens cramps), high sodium foods (increases bloating), alcohol, and processed sugars that spike inflammation.</div>
+        <div class="nutrition-grid">
+          <div class="nutrition-card eat">
+            <h3>✅ Eat More</h3>
+            <ul>
+              <li>Iron-rich foods: red meat, lentils, spinach</li>
+              <li>Anti-inflammatory: turmeric, ginger, berries</li>
+              <li>Magnesium: dark chocolate, pumpkin seeds, avocado</li>
+              <li>Omega-3s: salmon, chia seeds, walnuts</li>
+              <li>Hydrating foods: cucumber, watermelon, broth</li>
+              <li>Vitamin C (boosts iron absorption): bell peppers, citrus</li>
+            </ul>
+          </div>
+          <div class="nutrition-card avoid">
+            <h3>❌ Limit / Avoid</h3>
+            <ul>
+              <li>Caffeine — worsens cramps & anxiety</li>
+              <li>Sodium / salty snacks — increases bloating</li>
+              <li>Alcohol — worsens inflammation</li>
+              <li>Processed sugar — spikes & crashes</li>
+              <li>Dairy (for some) — can worsen cramps</li>
+              <li>Red meat in excess — can increase prostaglandins</li>
+            </ul>
+          </div>
+          <div class="nutrition-card supplements">
+            <h3>💊 Key Supplements</h3>
+            <ul>
+              <li>Iron (if heavy flow)</li>
+              <li>Magnesium glycinate — reduces cramps</li>
+              <li>Omega-3 fish oil — anti-inflammatory</li>
+              <li>Vitamin B1 (thiamine) — eases cramps</li>
+              <li>Zinc — supports healing</li>
+            </ul>
+          </div>
+          <div class="nutrition-card tips">
+            <h3>💡 Lifestyle Tips</h3>
+            <ul>
+              <li>Drink 8–10 glasses of water daily</li>
+              <li>Warm herbal teas: ginger, chamomile, raspberry leaf</li>
+              <li>Rest and gentle movement (yoga, walks)</li>
+              <li>Heat therapy for cramp relief</li>
+              <li>Eat smaller, more frequent meals</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div id="nutrition-follicular" class="nutrition-content">
+        <div class="alert alert-info">🌱 <strong>Insight:</strong> Estrogen rises during this phase — your metabolism is at its most efficient. Great time for nutrient-dense, energizing foods. Caffeine in moderation is generally fine.</div>
+        <div class="nutrition-grid">
+          <div class="nutrition-card eat">
+            <h3>✅ Eat More</h3>
+            <ul>
+              <li>Lean proteins: chicken, eggs, legumes</li>
+              <li>Fermented foods: yogurt, kefir, kimchi (gut health)</li>
+              <li>Cruciferous veggies: broccoli, cauliflower (estrogen metabolism)</li>
+              <li>Complex carbs: oats, quinoa, sweet potato</li>
+              <li>Antioxidant-rich berries & colourful veg</li>
+              <li>Seeds: flaxseed & pumpkin seeds (seed cycling)</li>
+            </ul>
+          </div>
+          <div class="nutrition-card avoid">
+            <h3>❌ Limit / Avoid</h3>
+            <ul>
+              <li>Ultra-processed foods — disrupt gut microbiome</li>
+              <li>Excessive alcohol — stresses liver estrogen metabolism</li>
+              <li>High sugar foods — energy crashes</li>
+              <li>Artificial sweeteners — gut disruption</li>
+            </ul>
+          </div>
+          <div class="nutrition-card supplements">
+            <h3>💊 Key Supplements</h3>
+            <ul>
+              <li>Folate / B-complex — cellular growth</li>
+              <li>Vitamin D — mood and hormone balance</li>
+              <li>Probiotics — supports gut-hormone axis</li>
+              <li>Iron (if low) — replenish post-period</li>
+            </ul>
+          </div>
+          <div class="nutrition-card tips">
+            <h3>💡 Lifestyle Tips</h3>
+            <ul>
+              <li>Best phase for trying new foods / recipes</li>
+              <li>Higher energy — great for more intense workouts</li>
+              <li>Start seed cycling: flax + pumpkin seeds daily</li>
+              <li>Mild coffee/tea is fine (1–2 cups)</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div id="nutrition-ovulation" class="nutrition-content">
+        <div class="alert alert-info">🌕 <strong>Insight:</strong> Peak estrogen and LH surge — energy is highest. Focus on anti-inflammatory, liver-supportive foods. Limit caffeine to avoid over-stimulation if you feel anxious.</div>
+        <div class="nutrition-grid">
+          <div class="nutrition-card eat">
+            <h3>✅ Eat More</h3>
+            <ul>
+              <li>Zinc-rich foods: oysters, pumpkin seeds, chickpeas</li>
+              <li>High-antioxidant produce: tomatoes, red peppers, berries</li>
+              <li>Liver-supportive: leafy greens, artichoke, beets</li>
+              <li>Light proteins: fish, tofu, eggs</li>
+              <li>Fiber: helps clear excess estrogen</li>
+              <li>Seeds: sesame & sunflower (seed cycling switch)</li>
+            </ul>
+          </div>
+          <div class="nutrition-card avoid">
+            <h3>❌ Limit / Avoid</h3>
+            <ul>
+              <li>Excessive caffeine — amplifies anxiety & jitteriness</li>
+              <li>Alcohol — impairs hormone clearance</li>
+              <li>Inflammatory oils: canola, vegetable oils</li>
+              <li>High sodium foods</li>
+            </ul>
+          </div>
+          <div class="nutrition-card supplements">
+            <h3>💊 Key Supplements</h3>
+            <ul>
+              <li>Zinc — supports ovulation</li>
+              <li>Vitamin B6 — hormonal balance</li>
+              <li>Magnesium — prevent pre-PMS onset</li>
+              <li>CoQ10 — egg quality support</li>
+            </ul>
+          </div>
+          <div class="nutrition-card tips">
+            <h3>💡 Lifestyle Tips</h3>
+            <ul>
+              <li>Peak energy — great for socialising & high intensity workouts</li>
+              <li>Stay hydrated — cervical mucus changes increase fluid needs</li>
+              <li>Switch to sesame + sunflower seeds (seed cycling)</li>
+              <li>Light & fresh meals feel best</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div id="nutrition-luteal" class="nutrition-content">
+        <div class="alert alert-warning">⚠️ <strong>Avoid:</strong> Caffeine strongly worsens PMS, anxiety, and breast tenderness. Sodium dramatically increases bloating. Sugar worsens mood swings and fatigue.</div>
+        <div class="nutrition-grid">
+          <div class="nutrition-card eat">
+            <h3>✅ Eat More</h3>
+            <ul>
+              <li>Complex carbs: sweet potato, brown rice, oats (serotonin support)</li>
+              <li>Magnesium-rich: dark chocolate (70%+), bananas, almonds</li>
+              <li>Calcium: dairy or leafy greens (reduces PMS symptoms)</li>
+              <li>B vitamins: whole grains, eggs, legumes (mood)</li>
+              <li>Anti-bloat: asparagus, cucumber, dandelion tea</li>
+              <li>Tryptophan sources: turkey, pumpkin seeds, cheese</li>
+            </ul>
+          </div>
+          <div class="nutrition-card avoid">
+            <h3>❌ Limit / Avoid</h3>
+            <ul>
+              <li>Caffeine — strongly worsens anxiety, breast tenderness, insomnia</li>
+              <li>High sodium / salty snacks — major bloating trigger</li>
+              <li>Refined sugar — worsens mood swings & cravings cycle</li>
+              <li>Alcohol — disrupts sleep & progesterone</li>
+              <li>Carbonated drinks — increases bloating</li>
+            </ul>
+          </div>
+          <div class="nutrition-card supplements">
+            <h3>💊 Key Supplements</h3>
+            <ul>
+              <li>Magnesium glycinate — #1 for PMS relief</li>
+              <li>Vitamin B6 — reduces bloating & mood symptoms</li>
+              <li>Calcium D-glucarate — estrogen clearance</li>
+              <li>Chasteberry (Vitex) — hormonal balance</li>
+              <li>Evening primrose oil — breast tenderness</li>
+            </ul>
+          </div>
+          <div class="nutrition-card tips">
+            <h3>💡 Lifestyle Tips</h3>
+            <ul>
+              <li>Switch to herbal teas: rooibos, chamomile, raspberry leaf</li>
+              <li>Gentle movement: yoga, swimming, walking</li>
+              <li>Prioritise sleep (progesterone affects temperature)</li>
+              <li>Eat regularly to stabilise blood sugar</li>
+              <li>Warm, cooked, comforting meals are easiest to digest</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MENU PLAN TAB -->
+  <div id="section-menu" class="section">
+    <div class="card" style="margin-bottom: 20px;">
+      <h2>Sample Menu Plans</h2>
+      <p class="subtitle">A day of eating tailored to each phase of your cycle</p>
+      <div class="phase-selector-row">
+        <button class="phase-btn active" onclick="showMenu('menstrual', this)">🌑 Menstrual</button>
+        <button class="phase-btn" onclick="showMenu('follicular', this)">🌱 Follicular</button>
+        <button class="phase-btn" onclick="showMenu('ovulation', this)">🌕 Ovulation</button>
+        <button class="phase-btn" onclick="showMenu('luteal', this)">🍂 Luteal</button>
+      </div>
+    </div>
+
+    <div id="menu-content"></div>
+  </div>
+
+  <!-- HISTORY TAB -->
+  <div id="section-history" class="section">
+    <div class="card">
+      <h2>Cycle History</h2>
+      <p class="subtitle">All your logged entries</p>
+      <div id="history-list" class="history-list"></div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="success-toast">✓ Entry saved!</div>
+
+<script>
+  // ─── DATA ───────────────────────────────────────────
+  let entries = JSON.parse(localStorage.getItem('luna_entries') || '[]');
+  let selectedPhase = '';
+  let selectedSymptoms = [];
+  let currentCalMonth = new Date();
+
+  const menus = {
+    menstrual: {
+      title: "Menstrual Phase — Nourish & Restore",
+      color: "#c9796a",
+      days: [
+        {
+          day: "Breakfast",
+          meals: [
+            { name: "Iron-Boost Porridge", desc: "Oats with blackstrap molasses, sliced banana, and a sprinkle of pumpkin seeds. Paired with a small glass of orange juice to boost iron absorption." },
+            { name: "Warm Ginger Lemon Tea", desc: "Fresh ginger slices steeped in hot water with lemon and a touch of honey — eases cramps and nausea." }
+          ]
+        },
+        {
+          day: "Lunch",
+          meals: [
+            { name: "Lentil & Spinach Soup", desc: "Red lentils simmered with spinach, turmeric, cumin, and ginger. Rich in iron, magnesium, and anti-inflammatory compounds." },
+            { name: "Sourdough with Avocado", desc: "Whole grain sourdough topped with mashed avocado and a drizzle of olive oil for healthy fats and magnesium." }
+          ]
+        },
+        {
+          day: "Dinner",
+          meals: [
+            { name: "Baked Salmon with Greens", desc: "Omega-3-rich salmon fillet with steamed broccoli, roasted beets, and a tahini-lemon dressing." },
+            { name: "Dark Chocolate (70%+)", desc: "A small square or two of dark chocolate — provides magnesium and satisfies cravings without refined sugar." }
+          ]
+        },
+        {
+          day: "Snacks",
+          meals: [
+            { name: "Trail Mix", desc: "Walnuts, pumpkin seeds, dried cherries — anti-inflammatory and iron-rich." },
+            { name: "Chamomile Tea", desc: "Caffeine-free, calming, and helps with cramp relief. A perfect coffee replacement this week." }
+          ]
+        }
+      ]
+    },
+    follicular: {
+      title: "Follicular Phase — Energise & Build",
+      color: "#8aab95",
+      days: [
+        {
+          day: "Breakfast",
+          meals: [
+            { name: "Superfood Smoothie Bowl", desc: "Blended frozen berries, banana, kefir, and spinach topped with granola, flaxseeds, and fresh kiwi. Supports gut health and estrogen metabolism." },
+            { name: "Green Tea (optional)", desc: "If you enjoy caffeine, this is the best phase for it. Green tea offers a gentle, antioxidant-rich boost." }
+          ]
+        },
+        {
+          day: "Lunch",
+          meals: [
+            { name: "Quinoa Buddha Bowl", desc: "Quinoa with roasted chickpeas, sliced avocado, shredded purple cabbage, cucumber, and a tahini-lemon dressing." },
+            { name: "Fermented Pickle Side", desc: "A small portion of kimchi or sauerkraut — supports the gut microbiome and hormone balance." }
+          ]
+        },
+        {
+          day: "Dinner",
+          meals: [
+            { name: "Herb-Crusted Chicken", desc: "Baked chicken breast with a crust of parsley, garlic and lemon zest. Served with roasted sweet potato and steamed broccoli." },
+            { name: "Flaxseed Yogurt", desc: "Plain Greek yogurt with a tablespoon of ground flaxseed and a drizzle of honey — seed cycling for hormone support." }
+          ]
+        },
+        {
+          day: "Snacks",
+          meals: [
+            { name: "Apple & Almond Butter", desc: "Complex carbohydrates with healthy protein and fat for sustained energy." },
+            { name: "Hardboiled Eggs", desc: "Portable protein with B vitamins essential for this growth phase." }
+          ]
+        }
+      ]
+    },
+    ovulation: {
+      title: "Ovulation Phase — Light & Vibrant",
+      color: "#d4a853",
+      days: [
+        {
+          day: "Breakfast",
+          meals: [
+            { name: "Açaí & Berry Smoothie", desc: "Açaí, mixed berries, banana, and coconut water. High in antioxidants to support peak hormone activity and detox excess estrogen." },
+            { name: "Chia Pudding", desc: "Overnight chia seeds in almond milk with mango — fiber and omega-3s for hormone clearance." }
+          ]
+        },
+        {
+          day: "Lunch",
+          meals: [
+            { name: "Rainbow Salad Bowl", desc: "Mixed greens, roasted beets, cherry tomatoes, sunflower seeds, goat cheese, and a balsamic vinaigrette. Supports liver and estrogen metabolism." },
+            { name: "Grilled Sardines or Tuna", desc: "Rich in zinc and omega-3s which directly support ovulation quality." }
+          ]
+        },
+        {
+          day: "Dinner",
+          meals: [
+            { name: "Stir-Fried Tofu & Veggies", desc: "Tofu with bok choy, red pepper, snap peas, sesame oil and ginger. Light on digestion, rich in zinc and antioxidants." },
+            { name: "Brown Rice", desc: "Complex carbohydrate base to sustain energy through your peak activity days." }
+          ]
+        },
+        {
+          day: "Snacks",
+          meals: [
+            { name: "Pumpkin & Sesame Seeds", desc: "The seed cycling switch — sesame and sunflower seeds for the second half of the cycle." },
+            { name: "Fresh Fruit Plate", desc: "Watermelon, strawberries, and citrus — hydrating and vitamin C-rich for peak energy." }
+          ]
+        }
+      ]
+    },
+    luteal: {
+      title: "Luteal Phase — Comfort & Balance",
+      color: "#b8a9c9",
+      days: [
+        {
+          day: "Breakfast",
+          meals: [
+            { name: "Banana Oat Pancakes", desc: "2-ingredient banana + egg pancakes with almond butter and blueberries. Magnesium-rich, naturally sweet — tackles cravings without refined sugar." },
+            { name: "Rooibos or Raspberry Leaf Tea", desc: "Caffeine-free alternatives that support progesterone and ease PMS. Avoid coffee this week if possible." }
+          ]
+        },
+        {
+          day: "Lunch",
+          meals: [
+            { name: "Roasted Sweet Potato & Chickpea Bowl", desc: "Sweet potato and chickpeas with wilted kale, tahini dressing, and sesame seeds. Serotonin-boosting complex carbs and B vitamins." },
+            { name: "Anti-Bloat Broth", desc: "Light vegetable broth with asparagus, cucumber, and lemon — a natural diuretic to ease water retention." }
+          ]
+        },
+        {
+          day: "Dinner",
+          meals: [
+            { name: "Turkey & Vegetable Stew", desc: "Slow-cooked turkey with root vegetables, thyme, and low-sodium broth. Tryptophan in turkey supports serotonin and better sleep." },
+            { name: "Dark Chocolate Mousse", desc: "Avocado-based chocolate mousse with cacao and maple syrup — satisfies cravings with magnesium, not sugar spikes." }
+          ]
+        },
+        {
+          day: "Snacks",
+          meals: [
+            { name: "Magnesium Snack Pack", desc: "Dark chocolate squares, a small handful of almonds, and a banana — the PMS power trio." },
+            { name: "Chamomile or Lavender Tea", desc: "Calms anxiety, promotes progesterone-friendly sleep, and replaces caffeine urges." }
+          ]
+        }
+      ]
+    }
+  };
+
+  const phaseQuickTips = {
+    menstrual: {
+      title: "Menstrual Phase Tips",
+      subtitle: "Days 1–5 · Rest, replenish, and nourish",
+      content: `<div class="alert alert-warning">☕ <strong>Avoid caffeine</strong> — it constricts blood vessels and can worsen cramps and anxiety during menstruation.</div>
+      <div class="alert alert-warning">🧂 <strong>Limit sodium</strong> — salty foods increase water retention and worsen bloating.</div>
+      <p style="font-size:0.85rem;color:var(--muted);line-height:1.7;">Focus on iron replacement, anti-inflammatory foods, and hydration. Warm, cooked foods are easier to digest. Gentle movement like yoga is beneficial.</p>`
+    },
+    follicular: {
+      title: "Follicular Phase Tips",
+      subtitle: "Days 6–13 · Build energy and lean into nutrition",
+      content: `<div class="alert alert-info">✅ <strong>Great phase for variety</strong> — your metabolism is efficient and digestion is strong. Try new foods!</div>
+      <p style="font-size:0.85rem;color:var(--muted);line-height:1.7;">Estrogen rises naturally — support its metabolism with cruciferous vegetables, fermented foods, and fiber. Caffeine in moderation (1–2 cups) is generally fine this week.</p>`
+    },
+    ovulation: {
+      title: "Ovulation Phase Tips",
+      subtitle: "Around Day 14 · Peak energy, peak nutrition",
+      content: `<div class="alert alert-info">⚡ <strong>Highest energy window</strong> — leverage it for intense workouts, social events, and creative work.</div>
+      <div class="alert alert-warning">☕ <strong>Moderate caffeine</strong> — if you tend towards anxiety, reduce caffeine as estrogen peaks can amplify its effects.</div>
+      <p style="font-size:0.85rem;color:var(--muted);line-height:1.7;">Focus on zinc, antioxidants, and liver-supportive foods to help your body process the estrogen surge efficiently.</p>`
+    },
+    luteal: {
+      title: "Luteal Phase Tips",
+      subtitle: "Days 15–28 · Support, soothe, and prepare",
+      content: `<div class="alert alert-warning">☕ <strong>Avoid caffeine</strong> — strongly linked to worsened PMS: increased breast tenderness, anxiety, insomnia, and irritability.</div>
+      <div class="alert alert-warning">🧂 <strong>Reduce sodium</strong> — a major trigger for the bloating and puffiness common in this phase.</div>
+      <p style="font-size:0.85rem;color:var(--muted);line-height:1.7;">Progesterone dominates — support it with magnesium, B vitamins, complex carbs for serotonin, and restful sleep. This is a phase to slow down and be gentle with yourself.</p>`
+    }
+  };
+
+  // ─── PHASE SELECTION ────────────────────────────────
+  function selectPhase(phase, el) {
+    document.querySelectorAll('.phase-card').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    selectedPhase = phase;
+
+    const tips = phaseQuickTips[phase];
+    document.getElementById('quick-tips').style.display = 'block';
+    document.getElementById('tips-title').textContent = tips.title;
+    document.getElementById('tips-subtitle').textContent = tips.subtitle;
+    document.getElementById('tips-content').innerHTML = tips.content;
+  }
+
+  function toggleSymptom(el) {
+    el.classList.toggle('selected');
+    const sym = el.textContent.trim();
+    if (el.classList.contains('selected')) {
+      selectedSymptoms.push(sym);
+    } else {
+      selectedSymptoms = selectedSymptoms.filter(s => s !== sym);
+    }
+  }
+
+  // ─── SAVE ENTRY ─────────────────────────────────────
+  function saveEntry() {
+    const date = document.getElementById('log-date').value;
+    const flow = document.getElementById('log-flow').value;
+    const energy = document.getElementById('log-energy').value;
+    const mood = document.getElementById('log-mood').value;
+    const notes = document.getElementById('log-notes').value;
+
+    if (!date || !selectedPhase) {
+      alert('Please select a date and phase before saving.');
+      return;
+    }
+
+    const entry = {
+      id: Date.now(),
+      date,
+      phase: selectedPhase,
+      flow,
+      energy,
+      mood,
+      symptoms: [...selectedSymptoms],
+      notes
+    };
+
+    entries.unshift(entry);
+    localStorage.setItem('luna_entries', JSON.stringify(entries));
+    showToast();
+    updateStats();
+    renderCalendar();
+    renderHistory();
+    clearForm();
+  }
+
+  function clearForm() {
+    document.getElementById('log-date').value = '';
+    document.getElementById('log-flow').value = '';
+    document.getElementById('log-energy').value = '';
+    document.getElementById('log-mood').value = '';
+    document.getElementById('log-notes').value = '';
+    document.querySelectorAll('.phase-card').forEach(c => c.classList.remove('selected'));
+    document.querySelectorAll('.symptom-chip').forEach(c => c.classList.remove('selected'));
+    selectedPhase = '';
+    selectedSymptoms = [];
+    document.getElementById('quick-tips').style.display = 'none';
+  }
+
+  function deleteEntry(id) {
+    entries = entries.filter(e => e.id !== id);
+    localStorage.setItem('luna_entries', JSON.stringify(entries));
+    renderHistory();
+    renderCalendar();
+    updateStats();
+  }
+
+  // ─── TOAST ──────────────────────────────────────────
+  function showToast(msg = '✓ Entry saved!') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  // ─── TABS ───────────────────────────────────────────
+  function switchTab(tab) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    event.target.classList.add('active');
+    document.getElementById('section-' + tab).classList.add('active');
+
+    if (tab === 'calendar') { renderCalendar(); updateStats(); }
+    if (tab === 'history') renderHistory();
+    if (tab === 'menu') showMenu('menstrual', document.querySelector('#section-menu .phase-btn'));
+  }
+
+  // ─── STATS ──────────────────────────────────────────
+  function updateStats() {
+    document.getElementById('stat-entries').textContent = entries.length;
+
+    const latest = entries[0];
+    const phaseLabels = { menstrual: 'Mens.', follicular: 'Follic.', ovulation: 'Ovul.', luteal: 'Luteal' };
+    document.getElementById('stat-current').textContent = latest ? phaseLabels[latest.phase] : '—';
+
+    // streak
+    let streak = 0;
+    const today = new Date().toISOString().split('T')[0];
+    const dates = entries.map(e => e.date).sort().reverse();
+    let check = new Date();
+    for (let i = 0; i < 30; i++) {
+      const d = check.toISOString().split('T')[0];
+      if (dates.includes(d)) { streak++; } else if (streak > 0) break;
+      check.setDate(check.getDate() - 1);
+    }
+    document.getElementById('stat-streak').textContent = streak;
+  }
+
+  // ─── CALENDAR ───────────────────────────────────────
+  function renderCalendar() {
+    const year = currentCalMonth.getFullYear();
+    const month = currentCalMonth.getMonth();
+    const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    document.getElementById('month-title').textContent = `${months[month]} ${year}`;
+
+    const grid = document.getElementById('calendar-grid');
+    grid.innerHTML = '';
+
+    const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    days.forEach(d => {
+      const h = document.createElement('div');
+      h.className = 'cal-day-header';
+      h.textContent = d;
+      grid.appendChild(h);
+    });
+
+    const firstDay = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const today = new Date().toISOString().split('T')[0];
+
+    const entryMap = {};
+    entries.forEach(e => { entryMap[e.date] = e.phase; });
+
+    for (let i = 0; i < firstDay; i++) {
+      const e = document.createElement('div');
+      e.className = 'cal-day empty';
+      grid.appendChild(e);
+    }
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      const el = document.createElement('div');
+      el.className = 'cal-day';
+      el.textContent = d;
+      if (dateStr === today) el.classList.add('today');
+      if (entryMap[dateStr]) el.classList.add(entryMap[dateStr]);
+      grid.appendChild(el);
+    }
+  }
+
+  function changeMonth(dir) {
+    currentCalMonth.setMonth(currentCalMonth.getMonth() + dir);
+    renderCalendar();
+  }
+
+  // ─── NUTRITION ──────────────────────────────────────
+  function showNutrition(phase, btn) {
+    document.querySelectorAll('#section-nutrition .phase-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.nutrition-content').forEach(n => n.classList.remove('visible'));
+    document.getElementById('nutrition-' + phase).classList.add('visible');
+  }
+
+  // ─── MENU ───────────────────────────────────────────
+  function showMenu(phase, btn) {
+    document.querySelectorAll('#section-menu .phase-btn').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+
+    const m = menus[phase];
+    let html = `<div style="margin-bottom:16px;padding:14px 18px;background:white;border-radius:14px;border:1px solid rgba(201,121,106,0.1);">
+      <h3 style="font-family:'Cormorant Garamond',serif;font-size:1.2rem;color:var(--deep);font-weight:400;">${m.title}</h3>
+    </div>`;
+
+    m.days.forEach(section => {
+      html += `<div style="margin-bottom:16px;">
+        <div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.12em;color:var(--muted);font-weight:500;margin-bottom:10px;padding-left:4px;">${section.day}</div>
+        <div class="menu-grid">`;
+      section.meals.forEach(meal => {
+        html += `<div class="meal-card">
+          <div class="meal-name">${meal.name}</div>
+          <div class="meal-desc">${meal.desc}</div>
+        </div>`;
+      });
+      html += `</div></div>`;
+    });
+
+    document.getElementById('menu-content').innerHTML = html;
+  }
+
+  // ─── HISTORY ────────────────────────────────────────
+  function renderHistory() {
+    const container = document.getElementById('history-list');
+    if (entries.length === 0) {
+      container.innerHTML = `<div class="empty-state"><div class="emoji">🌙</div><p>No entries yet. Start tracking your cycle above!</p></div>`;
+      return;
+    }
+
+    const phaseEmoji = { menstrual: '🌑', follicular: '🌱', ovulation: '🌕', luteal: '🍂' };
+    const phaseLabel = { menstrual: 'Menstrual', follicular: 'Follicular', ovulation: 'Ovulation', luteal: 'Luteal' };
+
+    container.innerHTML = entries.map(e => `
+      <div class="history-item">
+        <div class="history-phase-dot dot-${e.phase}"></div>
+        <div class="history-info">
+          <div class="date">${formatDate(e.date)}</div>
+          <div class="phase-label">${phaseEmoji[e.phase]} ${phaseLabel[e.phase]} Phase</div>
+          ${e.symptoms && e.symptoms.length ? `<div class="symptoms">${e.symptoms.join(', ')}</div>` : ''}
+          ${e.mood ? `<div class="symptoms">Mood: ${e.mood}</div>` : ''}
+          ${e.notes ? `<div class="symptoms" style="margin-top:4px;font-style:italic">"${e.notes}"</div>` : ''}
+        </div>
+        <button class="delete-btn" onclick="deleteEntry(${e.id})" title="Delete">✕</button>
+      </div>
+    `).join('');
+  }
+
+  function formatDate(dateStr) {
+    const d = new Date(dateStr + 'T00:00:00');
+    return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
+  }
+
+  // ─── INIT ───────────────────────────────────────────
+  document.getElementById('log-date').value = new Date().toISOString().split('T')[0];
+  showMenu('menstrual', null);
+  updateStats();
+  renderCalendar();
+  renderHistory();
+</script>
+</body>
+</html>
